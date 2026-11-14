@@ -1,0 +1,456 @@
+openapi: 3.0.3
+info:
+  title: Simple Appointment Booking System API
+  version: 1.0.0
+  description: |
+    Planned REST API contract from SRS Phase 2 – Section 11.
+    These endpoints are design contracts for Phase 3 implementation, not live APIs.
+servers:
+  - url: /api/v1
+tags:
+  - name: Auth
+  - name: Services
+  - name: Availability
+  - name: Customer Appointments
+  - name: Employee
+  - name: Admin
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Role:
+      type: string
+      enum: [CUSTOMER, EMPLOYEE, ADMIN]
+    AppointmentStatus:
+      type: string
+      enum: [PENDING, CONFIRMED, CANCELLED, COMPLETED, NO_SHOW]
+
+    RegisterRequest:
+      type: object
+      required: [name, email, phone, password]
+      properties:
+        name: { type: string, example: Example Customer }
+        email: { type: string, format: email, example: customer@example.com }
+        phone: { type: string, example: "+970000000000" }
+        password: { type: string, format: password, example: StrongPassword }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, format: password }
+    LoginResponse:
+      type: object
+      properties:
+        token: { type: string, description: JWT access token }
+        user: { $ref: '#/components/schemas/User' }
+
+    User:
+      type: object
+      properties:
+        id: { type: string, example: user-uuid }
+        name: { type: string }
+        email: { type: string, format: email }
+        phone: { type: string }
+        role: { $ref: '#/components/schemas/Role' }
+        createdAt: { type: string, format: date-time }
+    UserUpdate:
+      type: object
+      properties:
+        name: { type: string }
+        phone: { type: string }
+        role: { $ref: '#/components/schemas/Role' }
+        isActive: { type: boolean, description: Soft deactivation flag }
+    EmployeeCreate:
+      type: object
+      required: [name, email, phone, password]
+      properties:
+        name: { type: string }
+        email: { type: string, format: email }
+        phone: { type: string }
+        password: { type: string, format: password }
+        isActive: { type: boolean, default: true }
+
+    Service:
+      type: object
+      properties:
+        id: { type: string, example: svc-1 }
+        name: { type: string }
+        description: { type: string, nullable: true }
+        durationMinutes: { type: integer, minimum: 1, example: 30 }
+        isActive: { type: boolean }
+    ServiceCreate:
+      type: object
+      required: [name, durationMinutes]
+      properties:
+        name: { type: string }
+        description: { type: string }
+        durationMinutes: { type: integer, minimum: 1 }
+        isActive: { type: boolean, default: true }
+    ServiceUpdate:
+      type: object
+      properties:
+        name: { type: string }
+        description: { type: string }
+        durationMinutes: { type: integer, minimum: 1 }
+        isActive: { type: boolean }
+
+    Slot:
+      type: object
+      properties:
+        employeeId: { type: string, example: emp-1 }
+        startAt: { type: string, format: date-time, example: "2026-11-15T09:00:00" }
+        endAt: { type: string, format: date-time, example: "2026-11-15T09:30:00" }
+    AvailabilityResponse:
+      type: object
+      properties:
+        serviceId: { type: string, example: svc-1 }
+        date: { type: string, format: date, example: "2026-11-15" }
+        slots:
+          type: array
+          items: { $ref: '#/components/schemas/Slot' }
+
+    AppointmentCreate:
+      type: object
+      required: [serviceId, employeeId, startAt]
+      properties:
+        serviceId: { type: string, example: svc-1 }
+        employeeId: { type: string, example: emp-1 }
+        startAt: { type: string, format: date-time, example: "2026-11-15T09:00:00" }
+        notes: { type: string, example: Optional note }
+    Appointment:
+      type: object
+      properties:
+        appointmentId: { type: string, example: appointment-uuid }
+        customerId: { type: string }
+        employeeId: { type: string }
+        serviceId: { type: string }
+        startAt: { type: string, format: date-time }
+        endAt: { type: string, format: date-time }
+        status: { $ref: '#/components/schemas/AppointmentStatus' }
+        notes: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+    StatusUpdate:
+      type: object
+      required: [status]
+      properties:
+        status: { $ref: '#/components/schemas/AppointmentStatus' }
+    AdminAppointmentUpdate:
+      type: object
+      properties:
+        status: { $ref: '#/components/schemas/AppointmentStatus' }
+        employeeId: { type: string }
+        startAt: { type: string, format: date-time }
+        notes: { type: string }
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string, example: SLOT_UNAVAILABLE }
+            message: { type: string, example: The selected appointment slot is no longer available. }
+
+  responses:
+    BadRequest:
+      description: Invalid or missing request data.
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Unauthorized:
+      description: Missing or invalid authentication.
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Forbidden:
+      description: Authenticated user lacks permission.
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    NotFound:
+      description: Resource does not exist or is not accessible.
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Conflict:
+      description: Appointment slot conflict or duplicate unique value.
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+  parameters:
+    IdPath:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+
+paths:
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a Customer account (FR-01)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegisterRequest' } } }
+      responses:
+        '201':
+          description: Created
+          content: { application/json: { schema: { $ref: '#/components/schemas/User' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Authenticate any active account (FR-02)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/LoginRequest' } } }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/LoginResponse' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: End client session / revoke token if supported (FR-03)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Logged out }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /services:
+    get:
+      tags: [Services]
+      summary: List active services (FR-04)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Service' } }
+
+  /services/{serviceId}:
+    get:
+      tags: [Services]
+      summary: Retrieve service details
+      parameters:
+        - { name: serviceId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/Service' } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /availability:
+    get:
+      tags: [Availability]
+      summary: Retrieve available slots for a service and date (FR-05, FR-06)
+      parameters:
+        - { name: serviceId, in: query, required: true, schema: { type: string } }
+        - { name: date, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/AvailabilityResponse' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /appointments:
+    post:
+      tags: [Customer Appointments]
+      summary: Create an appointment with status PENDING (FR-07, FR-08, FR-09)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/AppointmentCreate' } } }
+      responses:
+        '201':
+          description: Created
+          content: { application/json: { schema: { $ref: '#/components/schemas/Appointment' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /appointments/me:
+    get:
+      tags: [Customer Appointments]
+      summary: List the current customer's appointments (FR-10)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Appointment' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /appointments/{id}/cancel:
+    patch:
+      tags: [Customer Appointments]
+      summary: Cancel own eligible appointment (FR-11)
+      security: [{ bearerAuth: [] }]
+      parameters: [ { $ref: '#/components/parameters/IdPath' } ]
+      responses:
+        '200':
+          description: Cancelled
+          content: { application/json: { schema: { $ref: '#/components/schemas/Appointment' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /employee/appointments:
+    get:
+      tags: [Employee]
+      summary: List appointments assigned to the current employee (FR-12)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Appointment' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /employee/appointments/{id}/status:
+    patch:
+      tags: [Employee]
+      summary: Update status of an assigned appointment (FR-13)
+      security: [{ bearerAuth: [] }]
+      parameters: [ { $ref: '#/components/parameters/IdPath' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/StatusUpdate' } } }
+      responses:
+        '200':
+          description: Updated
+          content: { application/json: { schema: { $ref: '#/components/schemas/Appointment' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /admin/users:
+    get:
+      tags: [Admin]
+      summary: List users (FR-16)
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/User' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /admin/users/{id}:
+    patch:
+      tags: [Admin]
+      summary: Update or deactivate a user account (FR-15, FR-16)
+      security: [{ bearerAuth: [] }]
+      parameters: [ { $ref: '#/components/parameters/IdPath' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/UserUpdate' } } }
+      responses:
+        '200':
+          description: Updated
+          content: { application/json: { schema: { $ref: '#/components/schemas/User' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /admin/employees:
+    post:
+      tags: [Admin]
+      summary: Create an employee account and profile (FR-15)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/EmployeeCreate' } } }
+      responses:
+        '201':
+          description: Created
+          content: { application/json: { schema: { $ref: '#/components/schemas/User' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/appointments:
+    get:
+      tags: [Admin]
+      summary: List all appointments with optional filters (FR-17, FR-19)
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: date, in: query, schema: { type: string, format: date } }
+        - { name: employeeId, in: query, schema: { type: string } }
+        - { name: customerId, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/AppointmentStatus' } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Appointment' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /admin/appointments/{id}:
+    patch:
+      tags: [Admin]
+      summary: Manage an appointment record or status (FR-17)
+      security: [{ bearerAuth: [] }]
+      parameters: [ { $ref: '#/components/parameters/IdPath' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/AdminAppointmentUpdate' } } }
+      responses:
+        '200':
+          description: Updated
+          content: { application/json: { schema: { $ref: '#/components/schemas/Appointment' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /admin/services:
+    post:
+      tags: [Admin]
+      summary: Create a service (FR-14)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ServiceCreate' } } }
+      responses:
+        '201':
+          description: Created
+          content: { application/json: { schema: { $ref: '#/components/schemas/Service' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /admin/services/{id}:
+    patch:
+      tags: [Admin]
+      summary: Update or deactivate a service (FR-14)
+      security: [{ bearerAuth: [] }]
+      parameters: [ { $ref: '#/components/parameters/IdPath' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ServiceUpdate' } } }
+      responses:
+        '200':
+          description: Updated
+          content: { application/json: { schema: { $ref: '#/components/schemas/Service' } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
