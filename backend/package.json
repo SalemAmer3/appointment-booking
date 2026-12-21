@@ -11,7 +11,10 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "node prisma/seed.cjs",
     "db:studio": "prisma studio",
-    "db:test": "node scripts/test-db.cjs"
+    "db:test": "node scripts/test-db.cjs",
+    "test:repositories": "node --test tests/unit/repositories.test.cjs",
+    "test:repositories:db": "node scripts/test-repositories.cjs",
+    "test:repositories:writes": "node scripts/test-repository-writes.cjs"
   },
   "keywords": [],
   "author": "",
