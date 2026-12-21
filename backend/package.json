@@ -14,7 +14,9 @@
     "db:test": "node scripts/test-db.cjs",
     "test:repositories": "node --test tests/unit/repositories.test.cjs",
     "test:repositories:db": "node scripts/test-repositories.cjs",
-    "test:repositories:writes": "node scripts/test-repository-writes.cjs"
+    "test:repositories:writes": "node scripts/test-repository-writes.cjs",
+    "test:services": "node --test tests/unit/service-management.test.cjs",
+    "test:services:db": "node --test tests/integration/service-management.db.test.cjs"
   },
   "keywords": [],
   "author": "",
