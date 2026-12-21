@@ -4,13 +4,24 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "db:generate": "prisma generate",
+    "db:validate": "prisma validate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:seed": "node prisma/seed.cjs",
+    "db:studio": "prisma studio",
+    "db:test": "node scripts/test-db.cjs",
+    "test:repositories": "node --test tests/unit/repositories.test.cjs",
+    "test:repositories:db": "node scripts/test-repositories.cjs",
+    "test:repositories:writes": "node scripts/test-repository-writes.cjs"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
     "@prisma/client": "6.19.0",
+    "bcryptjs": "^3.0.3",
     "dotenv": "^18.0.10"
   },
   "devDependencies": {
