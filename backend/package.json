@@ -19,7 +19,8 @@
     "test:services:db": "node --test tests/integration/service-management.db.test.cjs",
     "test:admin-users": "node --test tests/unit/admin-users.test.cjs",
     "test:admin-users:db": "node --test tests/integration/admin-users.db.test.cjs",
-    "test:booking-db": "node --test tests/integration/booking-prisma.test.cjs"
+    "test:booking-db": "node --test tests/integration/booking-prisma.test.cjs",
+    "test:e2e": "node --test tests/integration/system-e2e.test.cjs"
   },
   "keywords": [],
   "author": "",
