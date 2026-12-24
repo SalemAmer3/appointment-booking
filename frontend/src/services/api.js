@@ -36,7 +36,10 @@ async function apiRequest(endpoint, options = {}) {
     return data;
   } catch (error) {
     if (error instanceof TypeError) {
-      throw new Error('Cannot connect to the server. Please try again.');
+      throw new Error(
+        'Cannot connect to the server. Please try again.',
+        { cause: error }
+      );
     }
 
     throw error;
