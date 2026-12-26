@@ -20,6 +20,13 @@ function createEmployeeAppointmentsRepository(db = prisma) {
         },
         findById(id) {
             return appointments.findById(id);
+        },
+        async updateStatusIfAssigned({ appointmentId, employeeId, expectedStatus, newStatus }) {
+            const rows = await db.appointment.updateManyAndReturn({
+                where: { id: appointmentId, employeeId, status: expectedStatus },
+                data: { status: newStatus }
+            });
+            return rows[0] ?? null;
         }
     };
 }
