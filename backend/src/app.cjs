@@ -1,3 +1,4 @@
+const { createEmployeeAppointmentsRouter } = require("./routes/employee-appointments.routes.cjs");
 const express = require("express");
 const cors = require("cors");
 
@@ -69,6 +70,7 @@ function createApp({
         })
     );
 
+    app.use("/api/v1", createEmployeeAppointmentsRouter({ express, authenticate, db }));
     // Other application routers will be mounted here.
 
     app.use((req, res) => {
