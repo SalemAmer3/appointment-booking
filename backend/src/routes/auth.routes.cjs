@@ -6,6 +6,21 @@ function createAuthRouter({
     const router = express.Router();
 
     router.post(
+        "/auth/register",
+        async (req, res, next) => {
+            try {
+                const user =
+                    await service.register(req.body);
+
+                return res.status(201).json(user);
+
+            } catch (error) {
+                return next(error);
+            }
+        }
+    );
+
+    router.post(
         "/auth/login",
         async (req, res, next) => {
             try {
