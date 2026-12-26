@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node src/server.cjs",
     "db:generate": "prisma generate",
     "db:validate": "prisma validate",
     "db:migrate": "prisma migrate dev",
@@ -20,7 +21,9 @@
     "test:admin-users": "node --test tests/unit/admin-users.test.cjs",
     "test:admin-users:db": "node --test tests/integration/admin-users.db.test.cjs",
     "test:booking-db": "node --test tests/integration/booking-prisma.test.cjs",
-    "test:e2e": "node --test tests/integration/system-e2e.test.cjs"
+    "test:e2e": "node --test tests/integration/system-e2e.test.cjs",
+    "test:auth": "node --test tests/integration/auth-http.test.cjs",
+    "test:registration": "node --test tests/integration/registration-http.test.cjs"
   },
   "keywords": [],
   "author": "",
@@ -28,7 +31,10 @@
   "dependencies": {
     "@prisma/client": "6.19.0",
     "bcryptjs": "^3.0.3",
-    "dotenv": "^18.0.10"
+    "cors": "2.8.5",
+    "dotenv": "^18.0.10",
+    "express": "5.0.0",
+    "jsonwebtoken": "9.0.0"
   },
   "devDependencies": {
     "prisma": "6.19.0"
