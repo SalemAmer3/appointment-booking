@@ -21,7 +21,11 @@
     "test:admin-users:db": "node --test tests/integration/admin-users.db.test.cjs",
     "start": "node src/server.cjs",
     "test:auth": "node --test tests/integration/auth-http.test.cjs",
-    "test:registration": "node --test tests/integration/registration-http.test.cjs"
+    "test:registration": "node --test tests/integration/registration-http.test.cjs",
+    "test:employee": "node --test tests/unit/employee-appointments.test.cjs",
+    "test:employee:db": "node --test tests/integration/employee-http.test.cjs",
+    "test:ameer": "node --test --test-concurrency=1 tests/integration/auth-http.test.cjs tests/integration/registration-http.test.cjs tests/integration/employee-http.test.cjs",
+    "test:access": "node --test tests/unit/auth-access.test.cjs"
   },
   "keywords": [],
   "author": "",
