@@ -20,7 +20,8 @@
     "test:admin-users": "node --test tests/unit/admin-users.test.cjs",
     "test:admin-users:db": "node --test tests/integration/admin-users.db.test.cjs",
     "start": "node src/server.cjs",
-    "test:auth": "node --test tests/integration/auth-http.test.cjs"
+    "test:auth": "node --test tests/integration/auth-http.test.cjs",
+    "test:registration": "node --test tests/integration/registration-http.test.cjs"
   },
   "keywords": [],
   "author": "",
