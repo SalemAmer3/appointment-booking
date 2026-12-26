@@ -18,6 +18,15 @@ function createEmployeeAppointmentsRouter({ express, authenticate, db }) {
             return next(error);
         }
     });
+
+    router.patch("/employee/appointments/:id/status", authenticate, requireRole("EMPLOYEE"), async (req, res, next) => {
+        try {
+            const updated = await service.updateStatus(req.user, req.params.id, req.body?.status);
+            return res.status(200).json(toAppointmentDto(updated));
+        } catch (error) {
+            return next(error);
+        }
+    });
     return router;
 }
 
