@@ -1,0 +1,86 @@
+name: Appointment Booking CI
+
+on:
+  push:
+    branches:
+      - main
+      - 'feature/**'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Backend and frontend verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: appointment_user
+          POSTGRES_PASSWORD: ci_ephemeral_password
+          POSTGRES_DB: appointment_booking_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U appointment_user -d appointment_booking_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 6
+
+    # These credentials are only for the temporary CI database, never production.
+    env:
+      DATABASE_URL: postgresql://appointment_user:ci_ephemeral_password@127.0.0.1:5432/appointment_booking_test?schema=public
+      JWT_SECRET: ci-only-signing-key-for-automated-test-runs
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22.18.0'
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+
+      - name: Validate and generate Prisma Client
+        working-directory: backend
+        run: |
+          npm run db:validate
+          npm run db:generate
+
+      - name: Apply database migrations
+        working-directory: backend
+        run: npm run db:deploy
+
+      - name: Verify database connection
+        working-directory: backend
+        run: npm run db:test
+
+      - name: Run backend unit tests
+        working-directory: backend
+        run: node --test tests/unit/*.test.cjs
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Run frontend tests
+        working-directory: frontend
+        run: npx --no-install vitest run
+
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
