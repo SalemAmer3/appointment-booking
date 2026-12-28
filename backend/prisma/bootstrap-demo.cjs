@@ -51,9 +51,16 @@ async function main() {
         throw new Error("Demo accounts must have distinct credentials");
     }
 
+    for (const data of users) {
+    data.passwordHash = await bcrypt.hash(
+        data.password,
+        12
+    );
+}
+
     await prisma.$transaction(async (tx) => {
         for (const data of users) {
-            const passwordHash = await bcrypt.hash(data.password, 12);
+            
 
             const user = await tx.user.upsert({
                 where: { email: data.email },
@@ -63,7 +70,7 @@ async function main() {
                     email: data.email,
                     phone: data.phone,
                     role: data.role,
-                    passwordHash,
+                    passwordHash: data.passwordHash,
                     isActive: true
                 }
             });
@@ -115,7 +122,10 @@ async function main() {
                 }
             });
         }
-    });
+    }, {
+    maxWait: 10000,
+    timeout: 30000
+});
 
     console.log("Cloud demo initialized successfully");
 }
