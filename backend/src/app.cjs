@@ -1,3 +1,4 @@
+const path = require("node:path");
 const express = require("express");
 const cors = require("cors");
 
@@ -150,6 +151,32 @@ function createApp({
             db
         })
     );
+
+
+    // Serve the production frontend
+if (process.env.SERVE_FRONTEND === "true") {
+    const frontendDist = path.resolve(
+        __dirname,
+        "../../frontend/dist"
+    );
+
+    app.use(express.static(frontendDist));
+
+    app.use((req, res, next) => {
+        if (
+            !["GET", "HEAD"].includes(req.method) ||
+            req.path === "/api" ||
+            req.path.startsWith("/api/") ||
+            path.extname(req.path)
+        ) {
+            return next();
+        }
+
+        return res.sendFile(
+            path.join(frontendDist, "index.html")
+        );
+    });
+}
 
     // 404 Middleware
     app.use((req, res) => {
