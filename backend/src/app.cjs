@@ -1,4 +1,3 @@
-const { createEmployeeAppointmentsRouter } = require("./routes/employee-appointments.routes.cjs");
 const express = require("express");
 const cors = require("cors");
 
@@ -9,6 +8,10 @@ const {
 } = require("./repositories/auth.repository.cjs");
 
 const {
+    createServiceRepository
+} = require("./repositories/service.repository.cjs");
+
+const {
     createAuthService
 } = require("./services/auth.service.cjs");
 
@@ -17,13 +20,38 @@ const {
 } = require("./middleware/auth.middleware.cjs");
 
 const {
+    getWorkingPeriod
+} = require("./config/working-hours.cjs");
+
+const {
     createAuthRouter
 } = require("./routes/auth.routes.cjs");
+
+const {
+    createEmployeeAppointmentsRouter
+} = require("./routes/employee-appointments.routes.cjs");
+
+const {
+    createAppointmentRouter
+} = require("./routes/appointment.routes.cjs");
+
+const {
+    createServiceRouter
+} = require("./routes/service.routes.cjs");
+
+const {
+    createAdminUsersRouter
+} = require("./routes/admin-users.routes.cjs");
+
+const {
+    createAdminAppointmentsRouter
+} = require("./routes/admin-appointments.routes.cjs");
 
 function createApp({
     db = prisma,
     jwtSecret = process.env.JWT_SECRET
 } = {}) {
+
     const app = express();
 
     app.disable("x-powered-by");
@@ -54,6 +82,7 @@ function createApp({
             jwtSecret
         );
 
+    // Health Check
     app.get("/api/v1/health", (req, res) => {
         return res.status(200).json({
             status: "ok",
@@ -61,6 +90,7 @@ function createApp({
         });
     });
 
+    // Authentication and Registration
     app.use(
         "/api/v1",
         createAuthRouter({
@@ -70,9 +100,58 @@ function createApp({
         })
     );
 
-    app.use("/api/v1", createEmployeeAppointmentsRouter({ express, authenticate, db }));
-    // Other application routers will be mounted here.
+    // Employee Appointments
+    app.use(
+        "/api/v1",
+        createEmployeeAppointmentsRouter({
+            express,
+            authenticate,
+            db
+        })
+    );
 
+    // Availability and Customer Appointments
+    app.use(
+        "/api/v1",
+        createAppointmentRouter({
+            express,
+            authenticate,
+            db
+        })
+    );
+
+    // Service Management
+    app.use(
+        "/api/v1",
+        createServiceRouter({
+            express,
+            authenticate,
+            repository: createServiceRepository(db)
+        })
+    );
+
+    // Admin User and Employee Management
+    app.use(
+        "/api/v1",
+        createAdminUsersRouter({
+            express,
+            authenticate,
+            db
+        })
+    );
+
+    // Admin Appointment Management
+    app.use(
+        "/api/v1",
+        createAdminAppointmentsRouter({
+            express,
+            authenticate,
+            getWorkingPeriod,
+            db
+        })
+    );
+
+    // 404 Middleware
     app.use((req, res) => {
         return res.status(404).json({
             error: {
@@ -82,7 +161,9 @@ function createApp({
         });
     });
 
+    // Global Error Handler
     app.use((error, req, res, next) => {
+
         if (res.headersSent) {
             return next(error);
         }
