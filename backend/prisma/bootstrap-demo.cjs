@@ -79,6 +79,23 @@ async function main() {
                 throw new Error("Unexpected role for existing demo account");
             }
 
+            if (process.env.DEMO_RESET_PASSWORDS === "true") {
+    if (
+        user.name !== data.name ||
+        user.phone !== data.phone
+    ) {
+        throw new Error("Account is not a managed demo account");
+    }
+
+    await tx.user.update({
+        where: { id: user.id },
+        data: {
+            passwordHash: data.passwordHash,
+            isActive: true
+        }
+    });
+}
+
             if (data.role === "EMPLOYEE") {
                 await tx.employee.upsert({
                     where: { id: user.id },
